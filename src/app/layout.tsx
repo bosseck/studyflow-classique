@@ -20,6 +20,11 @@ export const metadata: Metadata = {
   description:
     "Un espace de révision simple, sans compte, sans paiement et sans restriction.",
   applicationName: "StudyFlow Classique",
+  icons: {
+    icon: "/icon.png",
+    shortcut: "/icon.png",
+    apple: "/icon.png",
+  },
   robots: { index: true, follow: true },
 };
 

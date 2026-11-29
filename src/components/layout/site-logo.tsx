@@ -9,10 +9,10 @@ export function SiteLogo({ compact = false, className = "" }: SiteLogoProps) {
   return (
     <span className={`inline-flex items-center ${className}`}>
       <Image
-        src="/logo.png"
+        src="/icon.png"
         alt="StudyFlow Classique"
-        width={1536}
-        height={1024}
+        width={248}
+        height={226}
         className={`w-auto object-contain ${compact ? "h-8" : "h-10"}`}
       />
     </span>
