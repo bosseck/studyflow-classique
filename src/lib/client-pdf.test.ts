@@ -19,7 +19,11 @@ describe("extraction PDF navigateur", () => {
     });
 
     const bytes = await pdf.save();
-    const file = new File([bytes], "cours.pdf", { type: "application/pdf" });
+    const data = bytes.buffer.slice(
+      bytes.byteOffset,
+      bytes.byteOffset + bytes.byteLength,
+    ) as ArrayBuffer;
+    const file = new File([data], "cours.pdf", { type: "application/pdf" });
     const text = await extractPdfTextInBrowser(file);
 
     expect(text).toContain("extraction navigateur");
