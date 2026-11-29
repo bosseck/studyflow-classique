@@ -5,22 +5,25 @@ const baseUrl = process.env.SMOKE_BASE_URL ?? "http://127.0.0.1:3100";
 
 async function makePdf() {
   const pdf = await PDFDocument.create();
-  const page = pdf.addPage([595, 842]);
   const font = await pdf.embedFont(StandardFonts.Helvetica);
-  const lines = [
-    "Cours de droit constitutionnel - support de test",
-    "Le droit constitutionnel organise les pouvoirs publics et garantit les libertes fondamentales.",
-    "La constitution est la regle supreme de l'Etat et definit les institutions.",
-    "Le parlement vote la loi, le gouvernement applique la loi et le juge controle sa conformite.",
-    "Le conseil constitutionnel verifie que les lois respectent la constitution.",
-    "Les droits fondamentaux protegent la liberte d'expression, d'association et de reunion.",
-    "La separation des pouvoirs evite la concentration de l'autorite entre les mains d'une seule institution.",
-    "Ce document de test permet de valider l extraction PDF, la fiche, le quiz et le podcast audio.",
-  ];
-  lines.forEach((line, index) => {
-    page.drawText(line, { x: 40, y: 790 - index * 32, size: 11, font });
-  });
-  return await pdf.save();
+  const lines = Array.from(
+    { length: 380 },
+    (_, index) =>
+      `Paragraphe ${index} : le droit constitutionnel organise les pouvoirs publics et garantit les libertes fondamentales de facon claire.`,
+  );
+
+  let page = pdf.addPage([595, 842]);
+  let y = 790;
+  for (const line of lines) {
+    if (y < 60) {
+      page = pdf.addPage([595, 842]);
+      y = 790;
+    }
+    page.drawText(line.slice(0, 110), { x: 30, y, size: 8, font });
+    y -= 12;
+  }
+
+  return { bytes: await pdf.save(), text: lines.join("\n") };
 }
 
 function assert(condition, message) {
@@ -63,25 +66,82 @@ async function extractTextFromPdf(bytes) {
   return text;
 }
 
-async function checkGeneration() {
-  const bytes = await makePdf();
-  const text = await extractTextFromPdf(bytes);
-  const title = "Droit constitutionnel - smoke test";
+function splitIntoChunks(text, chunkSize = 18_000, overlap = 600) {
+  const chunks = [];
+  let start = 0;
+  while (start < text.length) {
+    let end = Math.min(start + chunkSize, text.length);
+    if (end < text.length) {
+      const space = text.lastIndexOf(" ", end);
+      if (space > start + Math.floor(chunkSize / 2)) {
+        end = space;
+      }
+    }
+    chunks.push(text.slice(start, end).trim());
+    if (end >= text.length) {
+      break;
+    }
+    start = Math.max(end - overlap, start + 1);
+  }
+  return chunks;
+}
 
-  const response = await fetch(`${baseUrl}/api/generate`, {
+async function checkGeneration() {
+  const { bytes } = await makePdf();
+  const text = await extractTextFromPdf(bytes);
+  assert(text.length > 36_000, `Document de test trop court: ${text.length} caractères`);
+
+  const chunks = splitIntoChunks(text);
+  assert(chunks.length >= 2, `Le document doit être découpé, reçu ${chunks.length} partie(s)`);
+
+  const title = "Droit constitutionnel - smoke test long";
+  const summaries = [];
+
+  for (const [index, chunk] of chunks.entries()) {
+    const response = await fetch(`${baseUrl}/api/summarize`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title,
+        text: chunk,
+        part: { index: index + 1, total: chunks.length },
+      }),
+    });
+    const payload = await readJson(response);
+    assert(
+      response.ok,
+      `Synthèse partie ${index + 1}/${chunks.length} échouée: ${payload.error ?? response.status}`,
+    );
+    assert(payload.summary?.sections.length > 0, `Aucune section synthétisée pour la partie ${index + 1}`);
+    summaries.push(payload.summary);
+  }
+
+  const summaryLines = [`Titre du document : ${title}`, "Synthèse des parties du document :"];
+  summaries.forEach((summary, index) => {
+    summaryLines.push(`Partie ${index + 1} :`);
+    summary.sections.forEach((section) => {
+      summaryLines.push(`- ${section.heading} : ${section.points.join(" ; ")}`);
+    });
+    summary.keyTerms.forEach((term) => {
+      summaryLines.push(`Terme clé : ${term.term} — ${term.definition}`);
+    });
+  });
+
+  const finalResponse = await fetch(`${baseUrl}/api/generate`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ title, text, detailLevel: "concise" }),
+    body: JSON.stringify({ title, text: summaryLines.join("\n"), detailLevel: "concise" }),
   });
-  const payload = await readJson(response);
-  assert(response.ok, `Génération échouée: ${payload.error ?? response.status}`);
-  const content = payload.content;
-  assert(content?.title, "Aucun contenu généré renvoyé");
-  assert(content.sections.length > 0, "Aucune section générée");
+  const finalPayload = await readJson(finalResponse);
+  assert(finalResponse.ok, `Génération finale échouée: ${finalPayload.error ?? finalResponse.status}`);
+
+  const content = finalPayload.content;
+  assert(content?.sections.length > 0, "Aucune section générée");
   assert(content.flashcards.length >= 3, "Trop peu de cartes générées");
   assert(content.quiz.questions.length > 0, "Aucune question générée");
+
   console.log(
-    `OK  génération: ${content.sections.length} sections, ${content.flashcards.length} cartes, ${content.quiz.questions.length} questions`,
+    `OK  génération longue: ${chunks.length} parties synthétisées, ${content.sections.length} sections, ${content.flashcards.length} cartes, ${content.quiz.questions.length} questions`,
   );
   return content;
 }

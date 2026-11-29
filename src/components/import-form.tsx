@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { extractPdfTextInBrowser } from "@/lib/client-pdf";
-import { readJson } from "@/lib/http";
+import { generateStudyContentInBrowser } from "@/lib/generate-client";
 import { putDocument } from "@/lib/store";
 import type { StudyDocument } from "@/lib/types";
 
@@ -33,23 +33,12 @@ export function ImportForm() {
       const documentTitle =
         title.trim() || file.name.replace(/\.pdf$/i, "").replace(/[-_]+/g, " ").slice(0, 200);
 
-      setStatus("Génération de la fiche, des cartes et du quiz…");
-      const response = await fetch("/api/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title: documentTitle,
-          text,
-          detailLevel,
-        }),
+      const content = await generateStudyContentInBrowser({
+        title: documentTitle,
+        text,
+        detailLevel,
+        onProgress: setStatus,
       });
-      const payload = await readJson<{ content?: StudyDocument["content"]; error?: string }>(
-        response,
-      );
-
-      if (!response.ok || !payload.content) {
-        throw new Error(payload.error ?? "La génération a échoué.");
-      }
 
       const document: StudyDocument = {
         id: crypto.randomUUID(),
@@ -59,7 +48,7 @@ export function ImportForm() {
         createdAt: new Date().toISOString(),
         status: "ready",
         text,
-        content: payload.content,
+        content,
         notes: "",
         attempts: [],
       };
