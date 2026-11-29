@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { AppHeader } from "@/components/layout/app-header";
+import { AppShell } from "@/components/layout/app-shell";
 import { PodcastPlayer } from "@/components/podcast-player";
 import { ButtonLink } from "@/components/ui/button";
 import { formatBytes, formatDate } from "@/lib/format";
@@ -37,9 +37,8 @@ export default function PodcastsPage() {
   const titles = new Map(documents.map((document) => [document.id, document.title]));
 
   return (
-    <main id="main" className="flex flex-1 flex-col">
-      <AppHeader />
-      <section className="mx-auto w-full max-w-5xl px-6 py-12">
+    <AppShell>
+      <section className="mx-auto w-full max-w-5xl px-6 py-10 sm:px-8">
         <div className="mb-8 flex flex-col gap-2">
           <p className="text-sm font-medium text-brand">Audio</p>
           <h1 className="text-3xl font-semibold sm:text-4xl">Mes podcasts</h1>
@@ -74,6 +73,6 @@ export default function PodcastsPage() {
           ))}
         </div>
       </section>
-    </main>
+    </AppShell>
   );
 }

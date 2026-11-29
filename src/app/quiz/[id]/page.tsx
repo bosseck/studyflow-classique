@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { AppHeader } from "@/components/layout/app-header";
+import { AppShell } from "@/components/layout/app-shell";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { formatDate } from "@/lib/format";
 import { getDocument, putDocument } from "@/lib/store";
@@ -43,20 +43,18 @@ export default function QuizPage() {
 
   if (loading) {
     return (
-      <main id="main" className="flex flex-1 flex-col">
-        <AppHeader />
+      <AppShell>
         <div className="mx-auto w-full max-w-3xl px-6 py-16">
           <div className="shimmer h-10 rounded-xl" />
           <div className="shimmer mt-6 h-64 rounded-3xl" />
         </div>
-      </main>
+      </AppShell>
     );
   }
 
   if (!document) {
     return (
-      <main id="main" className="flex flex-1 flex-col">
-        <AppHeader />
+      <AppShell>
         <div className="mx-auto w-full max-w-3xl px-6 py-16">
           <h1 className="text-2xl font-semibold">Quiz introuvable</h1>
           <p className="mt-2 text-muted">{error || "Le document associé n’existe plus."}</p>
@@ -64,7 +62,7 @@ export default function QuizPage() {
             <ButtonLink href="/library">Retour à la bibliothèque</ButtonLink>
           </div>
         </div>
-      </main>
+      </AppShell>
     );
   }
 
@@ -125,8 +123,7 @@ export default function QuizPage() {
   }
 
   return (
-    <main id="main" className="flex flex-1 flex-col">
-      <AppHeader />
+    <AppShell>
       <section className="mx-auto w-full max-w-3xl px-6 py-12">
         <div className="mb-8 flex flex-col gap-2">
           <Link href={`/documents/${id}`} className="text-sm text-brand hover:underline">
@@ -245,6 +242,6 @@ export default function QuizPage() {
           </section>
         ) : null}
       </section>
-    </main>
+    </AppShell>
   );
 }

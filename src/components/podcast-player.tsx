@@ -74,7 +74,7 @@ export function PodcastPlayer({ podcast, title }: { podcast: Podcast; title?: st
           <button
             type="button"
             onClick={speak}
-            className="rounded-xl bg-brand px-4 py-2 text-sm font-medium text-white"
+            className="gradient-button rounded-2xl px-4 py-2 text-sm font-medium text-white"
           >
             {playing ? "Réécouter depuis le début" : "Écouter avec la voix du navigateur"}
           </button>

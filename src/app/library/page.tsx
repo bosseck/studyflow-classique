@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AppHeader } from "@/components/layout/app-header";
+import { AppShell } from "@/components/layout/app-shell";
 import { ButtonLink } from "@/components/ui/button";
 import { formatBytes, formatDate } from "@/lib/format";
 import { deleteDocument, listDocuments } from "@/lib/store";
@@ -43,9 +43,8 @@ export default function LibraryPage() {
   );
 
   return (
-    <main id="main" className="flex flex-1 flex-col">
-      <AppHeader />
-      <section className="mx-auto w-full max-w-6xl px-6 py-12">
+    <AppShell>
+      <section className="mx-auto w-full max-w-6xl px-6 py-10 sm:px-8">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div className="flex flex-col gap-2">
             <p className="text-sm font-medium text-brand">Ton espace local</p>
@@ -110,6 +109,6 @@ export default function LibraryPage() {
           ))}
         </div>
       </section>
-    </main>
+    </AppShell>
   );
 }

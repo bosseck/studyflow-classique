@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { AppHeader } from "@/components/layout/app-header";
+import { AppShell } from "@/components/layout/app-shell";
 import { PodcastPanel } from "@/components/podcast-panel";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { formatBytes, formatDate } from "@/lib/format";
@@ -89,20 +89,18 @@ export default function DocumentPage() {
 
   if (loading) {
     return (
-      <main id="main" className="flex flex-1 flex-col">
-        <AppHeader />
+      <AppShell>
         <div className="mx-auto w-full max-w-6xl px-6 py-16">
           <div className="shimmer h-10 w-2/3 rounded-xl" />
           <div className="shimmer mt-6 h-40 rounded-3xl" />
         </div>
-      </main>
+      </AppShell>
     );
   }
 
   if (!document) {
     return (
-      <main id="main" className="flex flex-1 flex-col">
-        <AppHeader />
+      <AppShell>
         <div className="mx-auto w-full max-w-3xl px-6 py-16">
           <h1 className="text-2xl font-semibold">Document introuvable</h1>
           <p className="mt-2 text-muted">{error || "Il a peut-être été supprimé."}</p>
@@ -110,16 +108,15 @@ export default function DocumentPage() {
             <ButtonLink href="/library">Retour à la bibliothèque</ButtonLink>
           </div>
         </div>
-      </main>
+      </AppShell>
     );
   }
 
   const content = document.content;
 
   return (
-    <main id="main" className="flex flex-1 flex-col">
-      <AppHeader />
-      <section className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-6 py-12">
+    <AppShell>
+      <section className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-6 py-10 sm:px-8">
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap gap-2 text-xs text-muted">
             <Link href="/library" className="hover:text-brand">
@@ -241,6 +238,6 @@ export default function DocumentPage() {
           ) : null}
         </section>
       </section>
-    </main>
+    </AppShell>
   );
 }
