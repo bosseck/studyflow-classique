@@ -3,14 +3,18 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { extractPdfTextInBrowser } from "@/lib/client-pdf";
+import { readJson } from "@/lib/http";
 import { putDocument } from "@/lib/store";
+import type { StudyDocument } from "@/lib/types";
 
 export function ImportForm() {
   const router = useRouter();
   const [title, setTitle] = useState("");
-  const [detailLevel, setDetailLevel] = useState("concise");
+  const [detailLevel, setDetailLevel] = useState<"concise" | "detailed">("concise");
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState("");
   const [error, setError] = useState("");
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -24,26 +28,48 @@ export function ImportForm() {
 
     setBusy(true);
     try {
-      const formData = new FormData();
-      formData.set("file", file);
-      formData.set("title", title);
-      formData.set("detailLevel", detailLevel);
+      setStatus("Lecture du PDF dans ton navigateur…");
+      const text = await extractPdfTextInBrowser(file);
+      const documentTitle =
+        title.trim() || file.name.replace(/\.pdf$/i, "").replace(/[-_]+/g, " ").slice(0, 200);
 
-      const response = await fetch("/api/import", { method: "POST", body: formData });
-      const payload = (await response.json()) as {
-        document?: Awaited<ReturnType<typeof putDocument>>;
-        error?: string;
-      };
+      setStatus("Génération de la fiche, des cartes et du quiz…");
+      const response = await fetch("/api/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: documentTitle,
+          text,
+          detailLevel,
+        }),
+      });
+      const payload = await readJson<{ content?: StudyDocument["content"]; error?: string }>(
+        response,
+      );
 
-      if (!response.ok || !payload.document) {
-        throw new Error(payload.error ?? "L’import a échoué.");
+      if (!response.ok || !payload.content) {
+        throw new Error(payload.error ?? "La génération a échoué.");
       }
 
-      await putDocument(payload.document);
-      router.push(`/documents/${payload.document.id}`);
+      const document: StudyDocument = {
+        id: crypto.randomUUID(),
+        title: documentTitle,
+        filename: file.name,
+        size: file.size,
+        createdAt: new Date().toISOString(),
+        status: "ready",
+        text,
+        content: payload.content,
+        notes: "",
+        attempts: [],
+      };
+
+      await putDocument(document);
+      router.push(`/documents/${document.id}`);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "L’import a échoué.");
       setBusy(false);
+      setStatus("");
     }
   }
 
@@ -70,7 +96,9 @@ export function ImportForm() {
         <select
           id="detailLevel"
           value={detailLevel}
-          onChange={(event) => setDetailLevel(event.target.value)}
+          onChange={(event) =>
+            setDetailLevel(event.target.value === "detailed" ? "detailed" : "concise")
+          }
           className="rounded-xl border border-border bg-surface px-4 py-3 text-sm"
         >
           <option value="concise">Fiche essentielle</option>
@@ -91,16 +119,14 @@ export function ImportForm() {
           className="rounded-xl border border-border bg-surface p-3 text-sm file:mr-4 file:rounded-lg file:border-0 file:bg-brand file:px-4 file:py-2 file:text-white"
         />
         <p className="text-xs text-muted">
-          Le texte est extrait sur le serveur, puis la fiche, les cartes et le quiz sont générés.
+          Le texte est extrait dans ton navigateur, puis la fiche, les cartes et le quiz sont générés.
         </p>
       </div>
 
       {busy ? (
         <div className="flex flex-col gap-2" role="status" aria-live="polite">
           <div className="shimmer h-2 w-full rounded-full" />
-          <p className="text-sm text-muted">
-            Lecture du PDF et génération des supports… Cela peut prendre quelques instants.
-          </p>
+          <p className="text-sm text-muted">{status}</p>
         </div>
       ) : null}
 

@@ -2,6 +2,7 @@ import { createAIClient, getAIConfig } from "./config";
 import { generatedContentSchema, type GeneratedContent } from "./schemas";
 
 const MAX_INPUT_CHARACTERS = 150_000;
+const GENERATION_TIMEOUT_MS = 45_000;
 
 function extractJson(raw: string) {
   const cleaned = raw
@@ -51,33 +52,60 @@ Produis au moins 5 sections, 8 flashcards et 8 questions de quiz couvrant tout l
   const models = isGroq
     ? [...new Set([config.textModel, "openai/gpt-oss-120b", "qwen/qwen3.8-27b"])]
     : [config.textModel];
-  let lastError: unknown;
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, GENERATION_TIMEOUT_MS);
 
-  for (const model of models) {
-    for (const jsonMode of [true, false]) {
-      try {
-        const completion = await client.chat.completions.create({
-          model,
-          ...(jsonMode ? { response_format: { type: "json_object" as const } } : {}),
-          messages: [
-            { role: "system", content: systemPrompt },
-            { role: "user", content: userPrompt },
-          ],
-        });
+  try {
+    let lastError: unknown;
 
-        const raw = completion.choices[0]?.message?.content;
-        if (!raw) {
-          throw new Error("Le fournisseur IA n’a renvoyé aucune réponse.");
+    for (const model of models) {
+      if (controller.signal.aborted) {
+        break;
+      }
+      for (const jsonMode of [true, false]) {
+        if (controller.signal.aborted) {
+          break;
         }
-        return generatedContentSchema.parse(extractJson(raw));
-      } catch (error) {
-        lastError = error;
+        try {
+          const completion = await client.chat.completions.create(
+            {
+              model,
+              ...(jsonMode ? { response_format: { type: "json_object" as const } } : {}),
+              messages: [
+                { role: "system", content: systemPrompt },
+                { role: "user", content: userPrompt },
+              ],
+            },
+            { signal: controller.signal },
+          );
+
+          const raw = completion.choices[0]?.message?.content;
+          if (!raw) {
+            throw new Error("Le fournisseur IA n’a renvoyé aucune réponse.");
+          }
+          return generatedContentSchema.parse(extractJson(raw));
+        } catch (error) {
+          lastError = error;
+        }
       }
     }
-  }
 
-  if (lastError instanceof Error) {
-    throw lastError;
+    if (lastError instanceof Error) {
+      throw lastError;
+    }
+    throw new Error("La génération des supports de révision a échoué.");
+  } catch (error) {
+    if (timedOut) {
+      throw new Error(
+        "La génération a dépassé 45 secondes. Réessaie avec la fiche essentielle ou un document plus court.",
+      );
+    }
+    throw error;
+  } finally {
+    clearTimeout(timer);
   }
-  throw new Error("La génération des supports de révision a échoué.");
 }

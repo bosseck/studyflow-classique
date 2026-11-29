@@ -7,6 +7,7 @@ import { AppHeader } from "@/components/layout/app-header";
 import { PodcastPanel } from "@/components/podcast-panel";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { formatBytes, formatDate } from "@/lib/format";
+import { readJson } from "@/lib/http";
 import { getDocument, putDocument } from "@/lib/store";
 import type { StudyDocument } from "@/lib/types";
 
@@ -69,10 +70,10 @@ export default function DocumentPage() {
           detailLevel,
         }),
       });
-      const payload = (await response.json()) as {
+      const payload = await readJson<{
         content?: StudyDocument["content"];
         error?: string;
-      };
+      }>(response);
       if (!response.ok || !payload.content) {
         throw new Error(payload.error ?? "La régénération a échoué.");
       }

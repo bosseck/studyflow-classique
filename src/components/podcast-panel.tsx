@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { PodcastPlayer } from "@/components/podcast-player";
 import { Button } from "@/components/ui/button";
+import { readJson } from "@/lib/http";
 import { getPodcastForDocument, putPodcast } from "@/lib/store";
 import type { Podcast, StudyDocument } from "@/lib/types";
 
@@ -40,7 +41,7 @@ export function PodcastPanel({ document }: { document: StudyDocument }) {
       });
 
       if (!response.ok) {
-        const payload = (await response.json()) as { error?: string };
+        const payload = await readJson<{ error?: string }>(response);
         throw new Error(payload.error ?? "La génération audio a échoué.");
       }
 
@@ -54,7 +55,10 @@ export function PodcastPanel({ document }: { document: StudyDocument }) {
         const scriptLength = Number(response.headers.get("X-Script-Length") ?? 0);
         durationSeconds = Math.max(1, Math.round(scriptLength / 15));
       } else {
-        const payload = (await response.json()) as { script?: string };
+        const payload = await readJson<{ script?: string; error?: string }>(response);
+        if (payload.error) {
+          throw new Error(payload.error);
+        }
         script = payload.script ?? "";
         durationSeconds = Math.max(1, Math.round(script.length / 15));
       }
