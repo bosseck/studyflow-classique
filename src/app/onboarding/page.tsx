@@ -11,20 +11,13 @@ export default function OnboardingPage() {
   return (
     <main
       id="main"
-      className="relative flex flex-1 flex-col items-center justify-center gap-8 overflow-hidden px-6 py-16"
+      className="flex min-h-screen flex-col items-center justify-center px-4 py-12 sm:px-6"
     >
-      <div className="hero-glow pointer-events-none absolute left-1/2 top-0 h-80 w-80 -translate-x-1/2" />
-      <div className="relative flex flex-col items-center gap-3 text-center">
-        <SiteLogo />
-        <h1 className="brand-text mt-2 text-3xl font-semibold sm:text-4xl">
-          Bienvenue sur StudyFlow Classique
-        </h1>
-        <p className="max-w-md text-sm text-muted">
-          Quelques informations suffisent pour préparer ton espace de révision.
-          Aucun compte, aucun paiement, aucune limite.
-        </p>
+      <div className="mb-6 flex items-center gap-2">
+        <SiteLogo compact />
+        <span className="text-lg font-semibold">StudyFlow</span>
       </div>
-      <div className="glass-panel relative w-full max-w-xl rounded-3xl p-6 sm:p-8">
+      <div className="w-full max-w-2xl rounded-[28px] border border-border bg-card p-6 shadow-[0_1px_3px_rgba(19,19,22,0.04)] sm:p-8">
         <OnboardingForm />
       </div>
     </main>

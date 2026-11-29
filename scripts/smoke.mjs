@@ -48,7 +48,13 @@ async function checkProxy() {
   assert(location.includes("/onboarding"), "La redirection doit pointer vers /onboarding");
 
   const profile = Buffer.from(
-    JSON.stringify({ level: "L3", subject: "Droit", goal: "Examen" }),
+    JSON.stringify({
+      name: "Justin",
+      level: "L3",
+      subject: "Droit",
+      goal: "Examen",
+      subjects: ["Droit"],
+    }),
   ).toString("base64url");
   const authenticated = await fetch(`${baseUrl}/`, {
     headers: { cookie: `sf_classique_profile=${profile}` },

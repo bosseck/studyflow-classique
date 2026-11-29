@@ -3,7 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { LEVELS } from "@/config/levels";
-import { GOALS } from "@/lib/profile";
+import { GOALS, SUBJECT_OPTIONS, type Profile } from "@/lib/profile";
 import {
   clearProfileCookie,
   decodeProfile,
@@ -19,27 +19,31 @@ export async function saveProfileAction(
   _previous: OnboardingState,
   formData: FormData,
 ): Promise<OnboardingState> {
+  const name = String(formData.get("name") ?? "").trim();
   const level = String(formData.get("level") ?? "");
-  const subject = String(formData.get("subject") ?? "").trim();
   const goal = String(formData.get("goal") ?? "");
+  const subjects = String(formData.get("subjects") ?? "")
+    .split(",")
+    .map((item) => item.trim())
+    .filter((item) => (SUBJECT_OPTIONS as readonly string[]).includes(item))
+    .slice(0, 3);
 
+  if (name.length < 2 || name.length > 40) {
+    return { status: "error", message: "Indique ton prénom entre 2 et 40 caractères." };
+  }
   if (!(LEVELS as readonly string[]).includes(level)) {
     return { status: "error", message: "Choisis ton niveau." };
-  }
-  if (subject.length < 2 || subject.length > 80) {
-    return {
-      status: "error",
-      message: "Indique une matière entre 2 et 80 caractères.",
-    };
   }
   if (!(GOALS as readonly string[]).includes(goal)) {
     return { status: "error", message: "Choisis un objectif valide." };
   }
 
-  const profile = {
-    level: level as (typeof LEVELS)[number],
-    subject,
-    goal: goal as (typeof GOALS)[number],
+  const profile: Profile = {
+    name,
+    level: level as Profile["level"],
+    subject: subjects[0] ?? "Général",
+    goal: goal as Profile["goal"],
+    subjects,
   };
 
   const store = await cookies();

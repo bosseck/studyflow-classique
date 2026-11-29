@@ -6,5 +6,5 @@ export const metadata: Metadata = { title: "Accueil" };
 
 export default async function HomePage() {
   const profile = await getCurrentProfile();
-  return <HomeDashboard subject={profile?.subject} />;
+  return <HomeDashboard name={profile?.name} />;
 }

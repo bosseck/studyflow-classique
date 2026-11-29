@@ -3,9 +3,11 @@ import type { Profile } from "@/lib/profile";
 import { decodeProfile, encodeProfile } from "@/lib/server-profile";
 
 const profile: Profile = {
+  name: "Justin",
   level: "M2",
   subject: "Finances publiques",
   goal: "Examen",
+  subjects: ["Finances publiques"],
 };
 
 describe("cookie de profil", () => {

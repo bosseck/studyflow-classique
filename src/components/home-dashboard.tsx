@@ -8,7 +8,7 @@ import { formatDate } from "@/lib/format";
 import { listDocuments } from "@/lib/store";
 import type { StudyDocument } from "@/lib/types";
 
-export function HomeDashboard({ subject }: { subject?: string }) {
+export function HomeDashboard({ name }: { name?: string }) {
   const [documents, setDocuments] = useState<StudyDocument[]>([]);
   const [today] = useState(() =>
     new Intl.DateTimeFormat("fr-FR", {
@@ -73,7 +73,7 @@ export function HomeDashboard({ subject }: { subject?: string }) {
           <div>
             <p className="text-sm capitalize text-muted-foreground">{today || "Bienvenue"}</p>
             <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
-              Salut, {subject ?? "prêt à réviser ?"}
+              Salut, {name ?? "prêt à réviser ?"}
             </h1>
             <p className="mt-2 text-sm text-muted-foreground">
               Ton espace de révision classique, simple et sans limite.

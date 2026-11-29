@@ -23,17 +23,21 @@ export default async function SettingsPage() {
         <div className="glass-panel flex flex-col gap-4 rounded-3xl p-6">
           <h2 className="text-lg font-semibold">Profil</h2>
           {profile ? (
-            <dl className="grid gap-3 text-sm sm:grid-cols-3">
+            <dl className="grid gap-3 text-sm sm:grid-cols-4">
               <div>
-                <dt className="text-muted">Niveau</dt>
+                <dt className="text-muted-foreground">Prénom</dt>
+                <dd className="font-medium">{profile.name}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">Niveau</dt>
                 <dd className="font-medium">{profile.level}</dd>
               </div>
               <div>
-                <dt className="text-muted">Matière</dt>
-                <dd className="font-medium">{profile.subject}</dd>
+                <dt className="text-muted-foreground">Matières</dt>
+                <dd className="font-medium">{profile.subjects.join(", ") || "Général"}</dd>
               </div>
               <div>
-                <dt className="text-muted">Objectif</dt>
+                <dt className="text-muted-foreground">Objectif</dt>
                 <dd className="font-medium">{profile.goal}</dd>
               </div>
             </dl>
